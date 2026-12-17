@@ -27,9 +27,9 @@
 html,body{margin:0;background:var(--bg);color:var(--text);
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.4}
 /* App-Shell: Body steht fest, nur der Inhaltsbereich scrollt -> Navigation bleibt immer gleich unten */
-html,body{height:100%;overflow:hidden}
-/* Höhe kommt per Skript (--app-h) – umgeht den iOS-26-Fehler mit dem Streifen unten */
-body{position:fixed;top:0;left:0;right:0;height:var(--app-h,100%);display:flex;flex-direction:column}
+html{height:100%;overflow:hidden}
+/* Höhe per Skript (--app-h), kein position:fixed – iOS 26 zeichnet fixed-Elemente im unteren Bereich teils nicht */
+body{position:relative;height:var(--app-h,100vh);overflow:hidden;display:flex;flex-direction:column}
 #scroller{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
   padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:110px}
 main{max-width:640px;margin:0 auto;padding:0 14px}
@@ -706,7 +706,7 @@ function calendar(sch){
 function vHeute(){
   const ph = S.settings.phase==="winter" ? "Phase 1 · Winterpause" : "Phase 2 · Saison";
   const wk = weekNo();
-  let h = `<h1>Hallo Marcel 👋</h1><div class="muted small">${wd(today())}, ${fmtDate(today())} · ${ph} · Woche ${wk} · v1.4</div>`;
+  let h = `<h1>Hallo Marcel 👋</h1><div class="muted small">${wd(today())}, ${fmtDate(today())} · ${ph} · Woche ${wk} · v1.5</div>`;
 
   if(!S.sessions.length && !S.tests.length){
     h += `<div class="card good"><h3>Start-Checkliste</h3>
@@ -994,7 +994,8 @@ function vVerlauf(){
     <button class="btn block" data-act="export">⬇ Daten exportieren (JSON)</button>
     <label class="btn block" style="text-align:center">⬆ Daten importieren<input type="file" accept=".json,application/json" data-act="import" style="display:none"></label>
     <button class="btn danger block" data-act="reset">Alle Daten löschen</button></div>
-  <p class="small muted" style="text-align:center">Trainings-App v1.4</p>`;
+  <p class="small muted" style="text-align:center">Trainings-App v1.5</p>
+  <p class="small muted" style="text-align:center;font-size:11px">Anzeige: ${window.innerHeight}/${screen.height}/${document.body.offsetHeight} px · ${(window.navigator.standalone||matchMedia("(display-mode: standalone)").matches)?"App-Modus":"Browser"}</p>`;
   return h;
 }
 
