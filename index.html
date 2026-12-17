@@ -26,7 +26,11 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.4}
-body{padding:calc(env(safe-area-inset-top) + 8px) 0 calc(env(safe-area-inset-bottom) + 84px)}
+/* App-Shell: Body steht fest, nur der Inhaltsbereich scrollt -> Navigation bleibt immer gleich unten */
+html,body{height:100%;overflow:hidden}
+body{position:fixed;inset:0;display:flex;flex-direction:column}
+#scroller{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:110px}
 main{max-width:640px;margin:0 auto;padding:0 14px}
 h1{font-size:26px;margin:8px 0 4px}
 h2{font-size:19px;margin:22px 0 10px}
@@ -74,13 +78,13 @@ a{color:var(--blue)}
 .scale button.mid.sel{background:var(--warn);border-color:var(--warn)}
 .scale button.hi.sel{background:var(--bad);border-color:var(--bad)}
 /* Navigation */
-nav{position:fixed;left:0;right:0;bottom:0;background:rgba(15,20,25,.96);backdrop-filter:blur(10px);
+nav{flex:0 0 auto;position:relative;background:#0f1419;
   border-top:1px solid var(--line);display:flex;padding:6px 4px calc(env(safe-area-inset-bottom) + 6px);z-index:20}
 nav button{flex:1;background:none;border:0;color:var(--muted);font-size:11px;font-weight:600;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button .ic{font-size:21px;line-height:1}
 nav button.act{color:var(--accent)}
 /* Timer-Leiste */
-#timerbar{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 70px);z-index:25;
+#timerbar{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 72px);z-index:25;
   background:#13261d;border:1px solid var(--accent2);border-radius:14px;padding:10px 14px;display:none;
   align-items:center;justify-content:space-between;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:620px;margin:0 auto}
 #timerbar.show{display:flex}
@@ -121,10 +125,46 @@ svg text{fill:var(--muted);font-size:10px}
 .seg button.on{background:var(--card2);color:var(--text)}
 .checklist label{display:flex;gap:10px;align-items:center;padding:6px 0}
 .checklist input{width:22px;height:22px;flex:0 0 22px;accent-color:var(--accent)}
+/* Belastungssteuerung */
+.status{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.status:last-of-type{border-bottom:0}
+.status .ic{font-size:22px;width:30px;text-align:center}
+.status .st{font-weight:700}
+.st.ok{color:var(--accent)} .st.no{color:var(--bad)} .st.done{color:var(--blue)} .st.info{color:var(--warn)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.wday{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:7px 2px;text-align:center;min-height:86px}
+.wday.today{border-color:var(--accent)}
+.wday .d1{font-size:11px;color:var(--muted)} .wday .d2{font-size:15px;font-weight:700;margin-bottom:4px}
+.mk{display:block;margin:3px auto 0;font-size:11px;font-weight:700;border-radius:6px;padding:2px 0;width:86%}
+.mk.A{background:#1d3a5c;color:#8cc4ff} .mk.B{background:#4a2a52;color:#e3a8f0}
+.mk.R{background:#16402c;color:var(--accent)} .mk.F{background:#4a3416;color:#ffb547}
+.mk.plan{background:none;border:1px dashed currentColor;opacity:.85}
+.mk.skip{background:#2a2f36;color:var(--muted)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .h{font-size:11px;color:var(--muted);text-align:center;padding-bottom:2px}
+.cell{background:var(--card);border:1px solid var(--line);border-radius:9px;min-height:58px;padding:3px 2px;text-align:center;cursor:pointer}
+.cell.out{opacity:.3}
+.cell.today{border-color:var(--accent);border-width:2px}
+.cell.sel{background:var(--card2)}
+.cell .n{font-size:12px;font-weight:700}
+.dots{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;margin-top:3px}
+.dot{width:16px;height:14px;border-radius:4px;font-size:9px;font-weight:800;line-height:14px}
+.dot.A{background:#5aa9ff;color:#06203d} .dot.B{background:#d48ae6;color:#2c0a35}
+.dot.R{background:var(--accent);color:#06281a} .dot.F{background:#ffb547;color:#3a2600}
+.dot.plan{background:none!important;border:1.5px dashed;line-height:11px}
+.dot.A.plan{border-color:#5aa9ff;color:#5aa9ff} .dot.B.plan{border-color:#d48ae6;color:#d48ae6}
+.dot.R.plan{border-color:var(--accent);color:var(--accent)} .dot.F.plan{border-color:#ffb547;color:#ffb547}
+.dot.X{background:#2a2f36;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:4px}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.chips button{flex:1;min-width:40px;padding:8px 0;border-radius:9px;border:1px solid var(--line);background:#0c1116;color:var(--muted);font-weight:700}
+.chips button.on{background:var(--accent);color:#06281a;border-color:var(--accent)}
+.fbrow{display:grid;grid-template-columns:40px 1fr;gap:8px;align-items:center;margin:4px 0}
 </style>
 </head>
 <body>
-<main id="app"></main>
+<div id="scroller"><main id="app"></main></div>
 
 <div id="timerbar">
   <div>
@@ -303,7 +343,7 @@ const TESTS = [
    ========================================================= */
 const KEY = "marcel_training_v1";
 const DEFAULT = {
-  settings:{ phase:"winter" },
+  settings:{ phase:"winter", days:[0,1,2,3,4,5,6], combineRun:true, football:{} },
   sessions:[],   // {id,date,type,phase,entries:{exId:[{v,kg,done}]},notes}
   knee:[],       // (nicht mehr genutzt)
   runs:[],       // {id,date,stage,result:"up"|"repeat",notes}
@@ -312,7 +352,9 @@ const DEFAULT = {
   warmupDone:{},
   plan:null,     // eigener Plan {A:[ids],B:[ids]} – null = Standardplan
   customEx:{},   // eigene Übungen {id:{name,unit,range,sets,...}}
-  runStage:1     // aktuelle Laufstufe
+  runStage:1,    // aktuelle Laufstufe
+  skip:{},       // ausgesetzte Tage {datum:true}
+  runCrit:[false,false,false] // Startkriterien Laufen
 };
 let S = load();
 
@@ -339,6 +381,7 @@ function ensurePlan(){ if(!S.plan) S.plan = {A:[...PLAN.A.ex], B:[...PLAN.B.ex]}
    3) HILFSFUNKTIONEN
    ========================================================= */
 const $ = s => document.querySelector(s);
+const toTop = () => { const sc=document.getElementById("scroller"); if(sc) sc.scrollTop=0; };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 function today(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
@@ -482,6 +525,100 @@ function runAdvice(){
 }
 
 /* =========================================================
+   7b) BELASTUNGSSTEUERUNG
+   Regeln:
+   - Kraft: mind. 1 Ruhetag dazwischen (48 h), max. 3×/7 Tage (Saison 2×)
+   - Saison: kein Kraft am Spieltag und in den 2 Tagen davor
+   - Laufen (nur Winterpause, nach Startkriterien): nie 2 Tage hintereinander,
+     max. 2×/7 Tage, nicht am Tag nach Einheit B (Nordics)
+   - Laufen liegt auf Krafttagen (kombiniert) oder auf freien Tagen (getrennt)
+   - Ausgesetzte Tage und gesperrte Wochentage werden übersprungen,
+     der Plan rechnet sich ab heute immer neu
+   ========================================================= */
+const pad = n => String(n).padStart(2,"0");
+function addDays(iso,n){ const d=new Date(iso+"T12:00"); d.setDate(d.getDate()+n); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+const dow = iso => new Date(iso+"T12:00").getDay();               // 0 = Sonntag
+const targetStr = () => S.settings.phase==="saison" ? 2 : 3;
+const RUN_MAX = 2;
+const dayAllowed = iso => (S.settings.days||[0,1,2,3,4,5,6]).includes(dow(iso));
+const fbOn = iso => S.settings.phase==="saison" ? ((S.settings.football||{})[dow(iso)]||"") : "";
+function runsUnlocked(){ return (S.runCrit||[]).every(Boolean) || S.runs.length>0; }
+
+function canStrength(d, list){
+  if(S.skip[d]) return {ok:false, why:"Ausgesetzt"};
+  if(!dayAllowed(d)) return {ok:false, why:"Kein Trainingstag (Einstellungen)"};
+  if(fbOn(d)==="S") return {ok:false, why:"Spieltag"};
+  if(fbOn(addDays(d,1))==="S") return {ok:false, why:"Morgen Spiel – 48 h vorher kein Krafttraining"};
+  if(fbOn(addDays(d,2))==="S") return {ok:false, why:"Spiel in 2 Tagen – 48 h vorher kein Krafttraining"};
+  const last=list[list.length-1];
+  if(last){ const g=daysBetween(last.d,d);
+    if(g===0) return {ok:false, why:"Heute schon trainiert"};
+    if(g===1) return {ok:false, why:"Gestern Kraft – 48 h Regeneration"}; }
+  const n=list.filter(x=>daysBetween(x.d,d)<7 && daysBetween(x.d,d)>=0).length;
+  if(n>=targetStr()) return {ok:false, why:`Wochenziel erreicht (${n}/${targetStr()} in 7 Tagen)`};
+  let why="";
+  if(fbOn(d)==="T") why="Am besten direkt nach dem Mannschaftstraining";
+  else if(fbOn(addDays(d,-1))==="S") why="Tag nach dem Spiel – guter Krafttag";
+  return {ok:true, why};
+}
+function canRun(d, runs, strList, strToday){
+  if(S.settings.phase==="saison") return {ok:false, why:"Saison: Laufbelastung kommt übers Fußballtraining"};
+  if(!runsUnlocked()) return {ok:false, why:"Startkriterien noch nicht erfüllt (Tab „Laufen“)"};
+  if(S.skip[d]) return {ok:false, why:"Ausgesetzt"};
+  if(!dayAllowed(d)) return {ok:false, why:"Kein Trainingstag (Einstellungen)"};
+  const last=runs[runs.length-1];
+  if(last){ const g=daysBetween(last,d);
+    if(g===0) return {ok:false, why:"Heute schon gelaufen"};
+    if(g===1) return {ok:false, why:"Gestern gelaufen – nie 2 Tage hintereinander"}; }
+  const n=runs.filter(x=>daysBetween(x,d)<7 && daysBetween(x,d)>=0).length;
+  if(n>=RUN_MAX) return {ok:false, why:`2 Läufe in 7 Tagen erreicht`};
+  const prevB=strList.find(x=>x.t==="B" && daysBetween(x.d,d)===1);
+  if(prevB) return {ok:false, why:"Tag nach Einheit B – hintere Oberschenkel brauchen Erholung (Nordics)"};
+  if(S.settings.combineRun && !strToday) return {ok:false, why:"Läufe liegen auf Krafttagen (Einstellung „kombiniert“)"};
+  if(!S.settings.combineRun && strToday) return {ok:false, why:"Läufe an freien Tagen (Einstellung „getrennt“)"};
+  return {ok:true, why: S.settings.combineRun ? "Zuerst laufen, danach die Krafteinheit" : ""};
+}
+// Plan ab "start" für n Tage: echte Einheiten + geplante Einheiten
+function schedule(n=56){
+  const start=today();
+  const strList=S.sessions.filter(x=>x.date<start).map(x=>({d:x.date,t:x.type})).sort((a,b)=>a.d.localeCompare(b.d));
+  const runs=S.runs.filter(r=>r.date<start).map(r=>r.date).sort();
+  let stage=Math.min(7,Math.max(1,Number(S.runStage)||1));
+  const out={};
+  for(let k=0;k<n;k++){
+    const d=addDays(start,k); const e={fb:fbOn(d), skip:!!S.skip[d]};
+    const doneS=S.sessions.filter(x=>x.date===d);
+    if(doneS.length){ e.str={type:doneS[doneS.length-1].type, done:true}; doneS.forEach(x=>strList.push({d,t:x.type})); }
+    else { const c=canStrength(d,strList); e.whyS=c.why;
+      if(c.ok){ const lt=strList.length?strList[strList.length-1].t:"B"; // ohne Verlauf startet der Plan mit A
+        const t = k===0 && S.draft ? S.draft.type : (lt==="A"?"B":"A");
+        e.str={type:t, planned:true}; strList.push({d,t}); e.okS=true; } }
+    const doneR=S.runs.filter(r=>r.date===d);
+    if(doneR.length){ e.run={stage:doneR[doneR.length-1].stage, done:true}; runs.push(d); }
+    else { const c=canRun(d,runs,strList,!!e.str); e.whyR=c.why;
+      if(c.ok){ e.run={stage, planned:true}; runs.push(d); e.okR=true; } }
+    out[d]=e;
+  }
+  return out;
+}
+// Vergangene Tage nur aus dem Verlauf
+function pastDay(d){
+  const e={fb:fbOn(d), skip:!!S.skip[d]};
+  const s=S.sessions.filter(x=>x.date===d); if(s.length) e.str={type:s[s.length-1].type,done:true};
+  const r=S.runs.filter(x=>x.date===d); if(r.length) e.run={stage:r[r.length-1].stage,done:true};
+  return e;
+}
+// Zusatzhinweise (Wiedereinstieg, Wochenbilanz)
+function loadHints(){
+  const h=[]; const t=today();
+  const lastS=[...S.sessions].map(x=>x.date).sort().pop();
+  if(lastS){ const g=daysBetween(lastS,t); if(g>=8) h.push(`Letzte Krafteinheit vor ${g} Tagen – Wiedereinstieg: heute pro Übung 1 Satz weniger.`); }
+  const lastR=[...S.runs].map(x=>x.date).sort().pop();
+  if(lastR && S.settings.phase==="winter"){ const g=daysBetween(lastR,t); if(g>=10 && (Number(S.runStage)||1)>1) h.push(`Letzter Lauf vor ${g} Tagen – geh beim nächsten Lauf eine Stufe zurück (− im Tab „Laufen“).`); }
+  return h;
+}
+
+/* =========================================================
    8) RENDERING
    ========================================================= */
 const UI = { tab:"heute", testDraft:{}, runLogStage:null, edit:false, addTo:null, exForm:null };
@@ -493,6 +630,77 @@ function render(){
   if(UI.tab==="laufen" && IV.running) renderIvBox();
 }
 
+
+function mk(e, kind){ // Marker für Wochenleiste
+  if(kind==="S" && e.str) return `<span class="mk ${e.str.type} ${e.str.planned?"plan":""}">${e.str.type}${e.str.done?" ✓":""}</span>`;
+  if(kind==="R" && e.run) return `<span class="mk R ${e.run.planned?"plan":""}">🏃${e.run.done?" ✓":""}</span>`;
+  if(kind==="F" && e.fb) return `<span class="mk F">${e.fb==="S"?"⚽ Spiel":"⚽ Trng"}</span>`;
+  return "";
+}
+function dotHtml(e){
+  let h="";
+  if(e.skip && !e.str && !e.run) h+=`<span class="dot X">–</span>`;
+  if(e.str) h+=`<span class="dot ${e.str.type} ${e.str.planned?"plan":""}">${e.str.type}</span>`;
+  if(e.run) h+=`<span class="dot R ${e.run.planned?"plan":""}">L</span>`;
+  if(e.fb) h+=`<span class="dot F">${e.fb==="S"?"S":"T"}</span>`;
+  return h;
+}
+function todayCard(sch){
+  const t=today(), e=sch[t];
+  const sLine = e.str&&e.str.done ? `<div class="st done">✓ Einheit ${e.str.type} erledigt</div>`
+    : e.okS ? `<div class="st ok">Kraft möglich – Einheit ${e.str.type}</div>${e.whyS?`<div class="small muted">${e.whyS}</div>`:""}`
+    : `<div class="st no">Heute keine Kraft</div><div class="small muted">${e.whyS}</div>`;
+  const rLine = e.run&&e.run.done ? `<div class="st done">✓ Gelaufen (Stufe ${e.run.stage})</div>`
+    : e.okR ? `<div class="st ok">Laufen möglich – Stufe ${e.run.stage}</div>${e.whyR?`<div class="small muted">${e.whyR}</div>`:""}`
+    : `<div class="st no">Heute kein Laufen</div><div class="small muted">${e.whyR}</div>`;
+  // nächster Krafttag / Lauftag
+  const days=Object.keys(sch).sort();
+  const nS=days.find(d=>d>t && sch[d].str), nR=days.find(d=>d>t && sch[d].run);
+  const nxt = (d)=> d ? (daysBetween(t,d)===1?"morgen":`${wd(d)}, ${fmtDate(d)}`) : "–";
+  const hints=loadHints().map(x=>`<div class="card warn small" style="margin:8px 0 0">${x}</div>`).join("");
+  return `<div class="card"><div class="row between"><h3>Heute · ${wd(t)}, ${fmtDate(t)}</h3>
+      <button class="btn small" data-act="skip">${S.skip[t]?"Aussetzen aufheben":"Heute aussetzen"}</button></div>
+    <div class="status"><div class="ic">🏋️</div><div>${sLine}</div></div>
+    <div class="status"><div class="ic">🏃</div><div>${rLine}</div></div>
+    ${e.fb?`<div class="status"><div class="ic">⚽</div><div><div class="st info">${e.fb==="S"?"Spieltag":"Mannschaftstraining"}</div></div></div>`:""}
+    <p class="small muted" style="margin-top:8px">Nächste Kraft: <b>${nxt(nS)}</b> · Nächster Lauf: <b>${nxt(nR)}</b></p>${hints}</div>`;
+}
+function weekStrip(sch){
+  const t=today(); let h=`<h2>Nächste 7 Tage</h2><div class="week">`;
+  for(let k=0;k<7;k++){ const d=addDays(t,k), e=sch[d];
+    h+=`<div class="wday ${k===0?"today":""}"><div class="d1">${k===0?"Heute":wd(d)}</div><div class="d2">${d.slice(8)}.</div>
+      ${e.skip&&!e.str&&!e.run?`<span class="mk skip">Pause</span>`:""}${mk(e,"S")}${mk(e,"R")}${mk(e,"F")}</div>`; }
+  return h+`</div>`;
+}
+function calendar(sch){
+  const t=today(); const base=new Date(t+"T12:00"); base.setDate(1); base.setMonth(base.getMonth()+(UI.calOff||0));
+  const y=base.getFullYear(), m=base.getMonth();
+  const first=`${y}-${pad(m+1)}-01`; const off=(dow(first)+6)%7;
+  const monthName=base.toLocaleDateString("de-DE",{month:"long",year:"numeric"});
+  let h=`<h2>Kalender</h2><div class="card"><div class="row between" style="margin-bottom:8px">
+    <button class="btn small" data-act="cal" data-d="-1">‹</button><b>${monthName}</b><button class="btn small" data-act="cal" data-d="1">›</button></div><div class="cal">`;
+  ["Mo","Di","Mi","Do","Fr","Sa","So"].forEach(x=>h+=`<div class="h">${x}</div>`);
+  const startD=addDays(first,-off);
+  for(let k=0;k<42;k++){
+    const d=addDays(startD,k); if(k>=35 && d.slice(5,7)!==pad(m+1)) break;
+    const e = d<t ? pastDay(d) : (sch[d]||{fb:fbOn(d)});
+    h+=`<div class="cell ${d.slice(5,7)!==pad(m+1)?"out":""} ${d===t?"today":""} ${UI.calSel===d?"sel":""}" data-act="calsel" data-d="${d}">
+      <div class="n">${Number(d.slice(8))}</div><div class="dots">${dotHtml(e)}</div></div>`;
+  }
+  h+=`</div><div class="legend"><span><i class="dot A"></i>Kraft A</span><span><i class="dot B"></i>Kraft B</span><span><i class="dot R"></i>Lauf</span>
+    ${S.settings.phase==="saison"?`<span><i class="dot F"></i>Fußball</span>`:""}<span><i class="dot A plan"></i>geplant</span><span><i class="dot X"></i>ausgesetzt</span></div>`;
+  if(UI.calSel){
+    const d=UI.calSel; const e = d<t ? pastDay(d) : (sch[d]||{});
+    let info="";
+    if(e.str) info+=`<div>🏋️ ${e.str.done?"Erledigt":"Geplant"}: Einheit ${e.str.type}</div>`; else if(d>=t && e.whyS) info+=`<div class="muted">🏋️ Keine Kraft: ${e.whyS}</div>`;
+    if(e.run) info+=`<div>🏃 ${e.run.done?"Gelaufen":"Geplant"}: Stufe ${e.run.stage}${e.run.planned?" (oder die dann aktuelle)":""}</div>`; else if(d>=t && e.whyR) info+=`<div class="muted">🏃 Kein Lauf: ${e.whyR}</div>`;
+    if(e.fb) info+=`<div>⚽ ${e.fb==="S"?"Spiel":"Mannschaftstraining"}</div>`;
+    if(!info) info=`<div class="muted">Ruhetag</div>`;
+    h+=`<div class="card" style="margin:10px 0 0;background:var(--card2)"><div class="row between"><b>${wd(d)}, ${fmtDate(d)}</b>
+      ${d>=t?`<button class="btn small" data-act="skipday" data-d="${d}">${S.skip[d]?"Aussetzen aufheben":"Tag aussetzen"}</button>`:""}</div><div class="small" style="margin-top:6px">${info}</div></div>`;
+  }
+  return h+`<p class="small muted" style="margin-top:8px">Der Plan rechnet sich nach jeder Einheit, jedem Lauf und jedem ausgesetzten Tag automatisch neu.</p></div>`;
+}
 // ---------- TAB: HEUTE ----------
 function vHeute(){
   const ph = S.settings.phase==="winter" ? "Phase 1 · Winterpause" : "Phase 2 · Saison";
@@ -501,23 +709,24 @@ function vHeute(){
 
   if(!S.sessions.length && !S.tests.length){
     h += `<div class="card good"><h3>Start-Checkliste</h3>
-    <p class="small">1. Im Safari „Teilen“ → „Zum Home-Bildschirm“ → dann läuft das wie eine App.<br>
-    2. Heute zuerst den <b>Ausgangstest</b> machen (Tab „Tests“, ca. 10 Min.).<br>
-    3. Danach Einheit A – in Woche 1 ohne Gewicht.</p>
+    <p class="small">1. Zuerst den <b>Ausgangstest</b> machen (Tab „Tests“, ca. 10 Min.).<br>
+    2. Danach Einheit A – in Woche 1 ohne Gewicht.</p>
     <button class="btn small" data-tab="tests">Zum Ausgangstest</button></div>`;
   }
 
   const d = S.draft;
   if(!d){
-    const t = nextType();
+    const sch = schedule();
+    h += todayCard(sch);
+    const t = sch[today()].str && !sch[today()].str.done ? sch[today()].str.type : nextType();
     const doneToday = S.sessions.filter(s=>s.date===today());
     h += `<div class="card"><div class="row between"><h3>Nächste Einheit</h3><span class="pill ${t.toLowerCase()}">Einheit ${t}</span></div>
       <p class="muted small">${PLAN[t].title.split("–")[1].trim()} · ca. 35–45 Min.</p>
       <p class="small">${intensityTip()}</p>
-      <p class="small muted">🏃 Lauftag? Zuerst laufen (Tab „Laufen“), danach die Einheit.</p>
       ${doneToday.length?`<p class="small" style="color:var(--accent)">✓ Heute schon trainiert (Einheit ${doneToday.map(s=>s.type).join(", ")}). Mind. 1 Tag Pause zwischen Einheiten.</p>`:""}
-      <div class="row"><button class="btn primary" style="flex:1" data-act="start" data-t="${t}">Einheit ${t} starten</button>
+      <div class="row"><button class="btn ${sch[today()].okS?"primary":""}" style="flex:1" data-act="start" data-t="${t}">${sch[today()].okS?"Einheit "+t+" starten":"Trotzdem Einheit "+t+" starten"}</button>
       <button class="btn" data-act="start" data-t="${t==="A"?"B":"A"}">${t==="A"?"B":"A"} statt</button></div></div>`;
+    h += weekStrip(sch) + calendar(sch);
     if(S.settings.phase==="saison") h += `<div class="card small"><b>Saison-Regeln:</b> kein Krafttraining in den 48 h vor dem Spiel · am besten 1–2 Tage nach dem Spiel oder direkt nach dem Mannschaftstraining · Nordics, Copenhagen und Waden mind. 1×/Woche.</div>`;
     return h;
   }
@@ -570,6 +779,7 @@ function vLaufen(){
       <div class="row" style="gap:6px"><button class="btn small" data-act="stage" data-d="-1">−</button><button class="btn small" data-act="stage" data-d="1">+</button></div></div>
       <p><b>${st.t}</b></p>${st.extra?`<p class="small muted">${st.extra}</p>`:""}
       <p class="small">${adv.why}</p>
+      ${(()=>{ const e=schedule(1)[today()]; return e.run&&e.run.done?"":`<p class="small" style="color:${e.okR?"var(--accent)":"var(--warn)"}">${e.okR?"✓ Belastung: heute passt ein Lauf.":"⚠ Belastung: "+e.whyR}</p>`; })()}
       <button class="btn primary block" data-act="ivstart" data-n="${adv.stage}">▶ Lauf mit Timer starten</button>
       <button class="btn block" data-act="runlog" data-n="${adv.stage}">Lauf ohne Timer eintragen</button></div>`;
   }
@@ -582,9 +792,9 @@ function vLaufen(){
       <button class="btn block" data-act="runcancel">Abbrechen</button></div>`;
   }
   h += `<h2>Startkriterien (vor Stufe 1)</h2><div class="card checklist small">
-    <label><input type="checkbox"> 20 einbeinige Wadenheber links und rechts</label>
-    <label><input type="checkbox"> 10 lockere Hüpfer auf dem linken Bein ohne Beschwerden</label>
-    <label><input type="checkbox"> Treppen im Alltag praktisch beschwerdefrei</label></div>`;
+    ${["20 einbeinige Wadenheber links und rechts","10 lockere Hüpfer auf dem linken Bein ohne Beschwerden","Treppen im Alltag praktisch beschwerdefrei"]
+      .map((x,i)=>`<label><input type="checkbox" data-act="crit" data-i="${i}" ${S.runCrit&&S.runCrit[i]?"checked":""}> ${x}</label>`).join("")}
+    <p class="muted" style="margin:6px 0 0">${runsUnlocked()?"✓ Laufen freigeschaltet – die Läufe erscheinen im Kalender.":"Sind alle drei erfüllt, plant die App die Läufe im Kalender ein."}</p></div>`;
   const doneStages = new Set(S.runs.filter(r=>r.result==="up").map(r=>Number(r.stage)));
   h += `<h2>Alle Stufen</h2><div class="card">`+STAGES.map(s=>`<div class="stage ${s.n===adv.stage?"cur":doneStages.has(s.n)?"done":""}"><div class="n">${s.n}</div><div><div>${s.t}</div>${s.extra?`<div class="small muted">${s.extra}</div>`:""}</div></div>`).join("")+`</div>
   <div class="card small"><b>Regeln:</b> Pro Lauf höchstens eine Stufe weiter. Nur steigern, wenn sich der Lauf und das Knie am nächsten Tag gut angefühlt haben. Sonst Stufe wiederholen – nicht zurückfallen. Ziehen in Wade, Oberschenkel oder Leiste: 2–3 Tage Laufpause, Krafttraining schmerzfrei weiter.</div>`;
@@ -765,13 +975,25 @@ function vVerlauf(){
     <h3>Trainingsphase</h3><div class="seg">
       <button class="${S.settings.phase==="winter"?"on":""}" data-act="phase" data-v="winter">Winterpause (3×)</button>
       <button class="${S.settings.phase==="saison"?"on":""}" data-act="phase" data-v="saison">Saison (2×)</button></div>
-    <p class="small muted">Saison: 1 Satz weniger pro Übung, gleiche Intensität.</p>
+    <p class="small muted">Saison: 1 Satz weniger pro Übung, max. 2 Krafteinheiten, Laufen über Fußball.</p>
+    <h3 style="margin-top:14px">Mögliche Trainingstage</h3>
+    <div class="chips">${[1,2,3,4,5,6,0].map(x=>`<button class="${(S.settings.days||[]).includes(x)?"on":""}" data-act="day" data-v="${x}">${["So","Mo","Di","Mi","Do","Fr","Sa"][x]}</button>`).join("")}</div>
+    <p class="small muted">Nur an diesen Tagen plant die App Kraft und Laufen ein.</p>
+    <h3 style="margin-top:14px">Laufen</h3><div class="seg">
+      <button class="${S.settings.combineRun?"on":""}" data-act="combine" data-v="1">Mit Krafttag kombiniert</button>
+      <button class="${!S.settings.combineRun?"on":""}" data-act="combine" data-v="0">An freien Tagen</button></div>
+    <h3 style="margin-top:14px">Fußball-Woche (Saison)</h3>
+    ${[1,2,3,4,5,6,0].map(x=>`<div class="fbrow"><b class="small">${["So","Mo","Di","Mi","Do","Fr","Sa"][x]}</b><select data-act="fb" data-v="${x}">
+      <option value="" ${!(S.settings.football||{})[x]?"selected":""}>–</option>
+      <option value="T" ${(S.settings.football||{})[x]==="T"?"selected":""}>Training</option>
+      <option value="S" ${(S.settings.football||{})[x]==="S"?"selected":""}>Spiel</option></select></div>`).join("")}
+    <p class="small muted">Wirkt ab Phase „Saison“: kein Krafttraining am Spieltag und 2 Tage davor.</p>
   </div>
   <div class="card"><h3>Backup</h3><p class="small muted">Die Daten liegen nur auf diesem Gerät. Exportiere regelmäßig (z. B. in iCloud Drive).</p>
     <button class="btn block" data-act="export">⬇ Daten exportieren (JSON)</button>
     <label class="btn block" style="text-align:center">⬆ Daten importieren<input type="file" accept=".json,application/json" data-act="import" style="display:none"></label>
     <button class="btn danger block" data-act="reset">Alle Daten löschen</button></div>
-  <p class="small muted" style="text-align:center">Trainings-App v1.1</p>`;
+  <p class="small muted" style="text-align:center">Trainings-App v1.2</p>`;
   return h;
 }
 
@@ -780,7 +1002,7 @@ function vVerlauf(){
    ========================================================= */
 document.addEventListener("click", e=>{
   const tabBtn=e.target.closest("[data-tab]");
-  if(tabBtn){ UI.tab=tabBtn.dataset.tab; render(); window.scrollTo(0,0); return; }
+  if(tabBtn){ UI.tab=tabBtn.dataset.tab; render(); toTop(); return; }
   const el=e.target.closest("[data-act]"); if(!el) return;
   const a=el.dataset.act, id=el.dataset.id, i=Number(el.dataset.i);
   switch(a){
@@ -790,7 +1012,7 @@ document.addEventListener("click", e=>{
         const last=lastSessionWith(x); const n=setsFor(x);
         entries[x]=Array.from({length:n},(_,k)=>({v:"", kg: last&&last.entries[x][k]?last.entries[x][k].kg||"":(last&&last.entries[x][0]?last.entries[x][0].kg||"":""), done:false}));
       });
-      S.draft={type:t, date:today(), order:planOf(t).slice(), entries, notes:"", warm:{}}; save(); render(); window.scrollTo(0,0); break; }
+      S.draft={type:t, date:today(), order:planOf(t).slice(), entries, notes:"", warm:{}}; save(); render(); toTop(); break; }
     case "done": {
       const s=S.draft.entries[id][i]; s.done=!s.done;
       if(s.done && !s.v){ s.v = String(getEx(id).unit==="s" ? getEx(id).range[0] : getEx(id).range[0]); }
@@ -810,12 +1032,12 @@ document.addEventListener("click", e=>{
       const d=S.draft; const n=Object.values(d.entries).flat().filter(x=>x.done).length;
       if(!n && !confirm("Noch kein Satz abgehakt. Trotzdem speichern?")) break;
       S.sessions.push({id:uid(), date:d.date, type:d.type, phase:S.settings.phase, entries:d.entries, notes:d.notes});
-      S.draft=null; save(); stopTimer(); render(); window.scrollTo(0,0);
+      S.draft=null; save(); stopTimer(); render(); toTop();
       setTimeout(()=>alert("Stark! Einheit gespeichert 💪"),50); break; }
     case "discard": if(confirm("Laufende Einheit wirklich verwerfen?")){ S.draft=null; save(); stopTimer(); render(); } break;
     case "tb-add": TB.end+=15000; tickTimer(); break;
     case "tb-stop": stopTimer(); break;
-    case "ivstart": ivStart(Number(el.dataset.n)); window.scrollTo(0,0); break;
+    case "ivstart": ivStart(Number(el.dataset.n)); toTop(); break;
     case "ivpause": ivPause(); break;
     case "ivskip": IV.end=Date.now(); ivTick(); break;
     case "ivstop": if(confirm("Lauf beenden?")){ ivStop(false); UI.runLogStage=IV.stage; render(); } break;
@@ -843,8 +1065,8 @@ document.addEventListener("click", e=>{
     case "addopen": UI.addTo=el.dataset.t; render(); break;
     case "addcancel": UI.addTo=null; render(); break;
     case "addex": { ensurePlan(); const v=$("#addsel").value; if(v){ S.plan[el.dataset.t].push(v); save(); } UI.addTo=null; render(); break; }
-    case "newex": UI.exForm={id:null, to:el.dataset.t}; UI.addTo=null; render(); window.scrollTo(0,0); break;
-    case "exedit": UI.exForm={id:id}; render(); window.scrollTo(0,0); break;
+    case "newex": UI.exForm={id:null, to:el.dataset.t}; UI.addTo=null; render(); toTop(); break;
+    case "exedit": UI.exForm={id:id}; render(); toTop(); break;
     case "excancel": UI.exForm=null; render(); break;
     case "exsave": {
       const g=x=>$(x).value.trim(); const name=g("#f-name"); if(!name){ alert("Bitte einen Namen eingeben."); break; }
@@ -862,6 +1084,12 @@ document.addEventListener("click", e=>{
       UI.exForm=null; save(); render(); } break;
     case "planreset": if(confirm("Standardplan wiederherstellen? Eigene Übungen bleiben im Katalog.")){ S.plan=null; save(); render(); } break;
     case "phase": S.settings.phase=el.dataset.v; save(); render(); break;
+    case "skip": { const t=today(); if(S.skip[t]) delete S.skip[t]; else S.skip[t]=true; save(); render(); break; }
+    case "skipday": { const d=el.dataset.d; if(S.skip[d]) delete S.skip[d]; else S.skip[d]=true; save(); render(); break; }
+    case "cal": UI.calOff=(UI.calOff||0)+Number(el.dataset.d); UI.calSel=null; render(); break;
+    case "calsel": UI.calSel = UI.calSel===el.dataset.d ? null : el.dataset.d; render(); break;
+    case "day": { const v=Number(el.dataset.v); const a=S.settings.days||[]; S.settings.days = a.includes(v)? a.filter(x=>x!==v) : [...a,v]; save(); render(); break; }
+    case "combine": S.settings.combineRun = el.dataset.v==="1"; save(); render(); break;
     case "export": exportData(); break;
     case "reset": if(confirm("Wirklich ALLE Trainingsdaten löschen? Vorher exportieren!") && confirm("Sicher? Das kann nicht rückgängig gemacht werden.")){ S=structuredClone(DEFAULT); save(); render(); } break;
   }
@@ -876,6 +1104,8 @@ document.addEventListener("input", e=>{
 });
 document.addEventListener("change", e=>{
   const el=e.target; const a=el.dataset.act;
+  if(a==="crit"){ S.runCrit=S.runCrit||[false,false,false]; S.runCrit[Number(el.dataset.i)]=el.checked; save(); render(); }
+  if(a==="fb"){ S.settings.football=S.settings.football||{}; S.settings.football[el.dataset.v]=el.value; save(); render(); }
   if(a==="warm"){ S.draft.warm=S.draft.warm||{}; S.draft.warm[el.dataset.i]=el.checked; save(); }
   if(a==="import" && el.files[0]) importData(el.files[0]);
 });
