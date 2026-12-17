@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline nutzbar.
 // Bei Updates der App die Versionsnummer erhöhen, damit das iPhone die neue Version lädt.
-const CACHE = "training-v4";
+const CACHE = "training-v5";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
