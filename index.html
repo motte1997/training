@@ -28,7 +28,8 @@ html,body{margin:0;background:var(--bg);color:var(--text);
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.4}
 /* App-Shell: Body steht fest, nur der Inhaltsbereich scrollt -> Navigation bleibt immer gleich unten */
 html,body{height:100%;overflow:hidden}
-body{position:fixed;inset:0;display:flex;flex-direction:column}
+/* Höhe kommt per Skript (--app-h) – umgeht den iOS-26-Fehler mit dem Streifen unten */
+body{position:fixed;top:0;left:0;right:0;height:var(--app-h,100%);display:flex;flex-direction:column}
 #scroller{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
   padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:110px}
 main{max-width:640px;margin:0 auto;padding:0 14px}
@@ -79,12 +80,12 @@ a{color:var(--blue)}
 .scale button.hi.sel{background:var(--bad);border-color:var(--bad)}
 /* Navigation */
 nav{flex:0 0 auto;position:relative;background:#0f1419;
-  border-top:1px solid var(--line);display:flex;padding:2px 4px max(2px, calc(env(safe-area-inset-bottom) - 24px));z-index:20}
-nav button{flex:1;background:none;border:0;color:var(--muted);font-size:9.5px;font-weight:600;padding:2px 0;display:flex;flex-direction:column;align-items:center;gap:0}
-nav button .ic{font-size:16px;line-height:1.1}
+  border-top:1px solid var(--line);display:flex;padding:5px 4px max(8px, calc(env(safe-area-inset-bottom) - 10px));z-index:20}
+nav button{flex:1;background:none;border:0;color:var(--muted);font-size:10.5px;font-weight:600;padding:2px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button .ic{font-size:21px;line-height:1}
 nav button.act{color:var(--accent)}
 /* Timer-Leiste */
-#timerbar{position:absolute;left:10px;right:10px;bottom:calc(max(2px, calc(env(safe-area-inset-bottom) - 24px)) + 44px);z-index:25;
+#timerbar{position:absolute;left:10px;right:10px;bottom:calc(max(8px, calc(env(safe-area-inset-bottom) - 10px)) + 56px);z-index:25;
   background:#13261d;border:1px solid var(--accent2);border-radius:14px;padding:10px 14px;display:none;
   align-items:center;justify-content:space-between;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:620px;margin:0 auto}
 #timerbar.show{display:flex}
@@ -705,7 +706,7 @@ function calendar(sch){
 function vHeute(){
   const ph = S.settings.phase==="winter" ? "Phase 1 · Winterpause" : "Phase 2 · Saison";
   const wk = weekNo();
-  let h = `<h1>Hallo Marcel 👋</h1><div class="muted small">${wd(today())}, ${fmtDate(today())} · ${ph} · Woche ${wk} · v1.3</div>`;
+  let h = `<h1>Hallo Marcel 👋</h1><div class="muted small">${wd(today())}, ${fmtDate(today())} · ${ph} · Woche ${wk} · v1.4</div>`;
 
   if(!S.sessions.length && !S.tests.length){
     h += `<div class="card good"><h3>Start-Checkliste</h3>
@@ -993,7 +994,7 @@ function vVerlauf(){
     <button class="btn block" data-act="export">⬇ Daten exportieren (JSON)</button>
     <label class="btn block" style="text-align:center">⬆ Daten importieren<input type="file" accept=".json,application/json" data-act="import" style="display:none"></label>
     <button class="btn danger block" data-act="reset">Alle Daten löschen</button></div>
-  <p class="small muted" style="text-align:center">Trainings-App v1.3</p>`;
+  <p class="small muted" style="text-align:center">Trainings-App v1.4</p>`;
   return h;
 }
 
@@ -1138,6 +1139,18 @@ function importData(f){
 /* =========================================================
    11) START
    ========================================================= */
+// iOS 26: Als Home-Bildschirm-App ist die gemeldete Höhe teils zu klein -> unten bleibt ein Streifen.
+// Lösung: im App-Modus die echte Bildschirmhöhe verwenden.
+function fixHeight(){
+  const standalone = window.navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  const portrait = window.innerHeight >= window.innerWidth;
+  const screenH = portrait ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width);
+  const h = standalone ? Math.max(window.innerHeight, screenH) : window.innerHeight;
+  document.documentElement.style.setProperty("--app-h", h + "px");
+}
+fixHeight();
+window.addEventListener("resize", fixHeight);
+window.addEventListener("orientationchange", () => setTimeout(fixHeight, 300));
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ if(TB.end>Date.now()) tickTimer(); if(IV.running) ivTick(); } });
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
 render();
