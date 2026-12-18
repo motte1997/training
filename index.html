@@ -363,7 +363,8 @@ const DEFAULT = {
   customEx:{},   // eigene Übungen {id:{name,unit,range,sets,...}}
   runStage:1,    // aktuelle Laufstufe
   skip:{},       // ausgesetzte Tage {datum:true}
-  runCrit:[false,false,false] // Startkriterien Laufen
+  runCrit:[false,false,false], // Startkriterien Laufen
+  exOverride:{}  // eigene Zielwerte für Standardübungen {id:{range,sets,rest}}
 };
 let S = load();
 // Migration v1.6: Unterarmstütz in jede Einheit (auch bei angepasstem Plan)
@@ -383,7 +384,12 @@ function save(){
 }
 
 /* ---------- Plan & Übungen (Standard + eigene) ---------- */
-const getEx  = id => (S.customEx && S.customEx[id]) || EX[id] || {name:"(gelöschte Übung)",unit:"wdh",range:[0,0],sets:1,rest:60,steps:[],tipps:[]};
+const getEx  = id => {
+  if(S.customEx && S.customEx[id]) return S.customEx[id];
+  const b = EX[id]; if(!b) return {name:"(gelöschte Übung)",unit:"wdh",range:[0,0],sets:1,rest:60,steps:[],tipps:[]};
+  const o = (S.exOverride||{})[id]; return o ? Object.assign({}, b, o) : b;   // eigene Zielwerte überschreiben den Standard
+};
+const isAdjusted = id => !!((S.exOverride||{})[id]);
 const allIds = () => [...Object.keys(EX), ...Object.keys(S.customEx||{})];
 const planOf = t => (S.plan && S.plan[t]) ? S.plan[t] : PLAN[t].ex;
 function ensurePlan(){ if(!S.plan) S.plan = {A:[...PLAN.A.ex], B:[...PLAN.B.ex]}; }
@@ -412,7 +418,7 @@ function weekNo(){
 // Anzahl Sätze je nach Phase und Woche
 function setsFor(id){
   const ex = getEx(id); let s = ex.sets;
-  if(id==="nordic" && S.settings.phase==="winter" && weekNo()<=2) s = 2;
+  if(id==="nordic" && !isAdjusted("nordic") && S.settings.phase==="winter" && weekNo()<=2) s = 2;
   if(S.settings.phase==="saison") s = Math.max(2, s-1);
   return s;
 }
@@ -424,6 +430,11 @@ function nextType(){
 }
 function lastSessionWith(id){
   return [...S.sessions].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)).find(s=>s.entries[id] && s.entries[id].some(x=>x.done));
+}
+// Wert vom letzten Mal für Satz i (für Platzhalter und schnelles Abhaken)
+function lastVal(id,i){
+  const l=lastSessionWith(id); if(!l) return "";
+  const d=l.entries[id].filter(x=>x.done); const x=d[i]||d[d.length-1]; return x? String(x.v||"") : "";
 }
 // Seitenunterschied > 15 % im letzten Test -> schwächere Seite bekommt 1 Extrasatz
 const TEST_MAP = {bridge1:"bridge", wade_g:"wade", copen:"copen", seitstuetz:"seit"};
@@ -724,7 +735,7 @@ function calendar(sch){
 function vHeute(){
   const ph = S.settings.phase==="winter" ? "Phase 1 · Winterpause" : "Phase 2 · Saison";
   const wk = weekNo();
-  let h = `<h1>Hallo Marcel 👋</h1><div class="muted small">${wd(today())}, ${fmtDate(today())} · ${ph} · Woche ${wk} · v1.6</div>`;
+  let h = `<h1>Hallo Marcel 👋</h1><div class="muted small">${wd(today())}, ${fmtDate(today())} · ${ph} · Woche ${wk} · v1.7</div>`;
 
   if(!S.sessions.length && !S.tests.length){
     h += `<div class="card good"><h3>Start-Checkliste</h3>
@@ -766,10 +777,10 @@ function vHeute(){
     if(up) h += `<div class="pill up" style="margin-bottom:6px">⬆ Steigern: ${esc(ex.schwerer.split("→")[0])}</div>`;
     const sh = sideHint(id); if(sh) h += `<div class="pill warn" style="margin:0 4px 6px 0">⚖ ${sh}</div>`;
     const last = lastSessionWith(id);
-    if(last) h += `<div class="hint">Letztes Mal (${fmtDate(last.date)}): ${last.entries[id].map(x=>(x.v||"–")+(ex.load&&x.kg?"×"+x.kg+"kg":"")).join(" · ")}</div>`;
+    if(last) h += `<div class="hint">📋 Letztes Mal (${wd(last.date)}, ${fmtDate(last.date)}): <b style="color:var(--text)">${last.entries[id].filter(x=>x.done).map(x=>(x.v||"–")+(ex.load&&x.kg?" × "+x.kg+" kg":"")).join(" · ")}</b><br><span class="small">Graue Zahl im Feld = Wert vom letzten Mal. Nur ✓ tippen übernimmt ihn.</span></div>`;
     sets.forEach((s,i)=>{
       h += `<div class="set ${ex.load?"":"noload"}"><div class="lbl">Satz ${i+1}</div>
-        <div class="row" style="gap:4px"><input type="number" inputmode="numeric" placeholder="${ex.unit==="s"?"Sek.":"Wdh."}" value="${esc(s.v)}" data-act="setv" data-id="${id}" data-i="${i}">
+        <div class="row" style="gap:4px"><input type="number" inputmode="numeric" placeholder="${esc(lastVal(id,i)||(ex.unit==="s"?"Sek.":"Wdh."))}" value="${esc(s.v)}" data-act="setv" data-id="${id}" data-i="${i}">
         ${ex.unit==="s"?`<button class="btn small" style="padding:9px 8px" data-act="hold" data-id="${id}" data-i="${i}">⏱</button>`:""}</div>
         ${ex.load?`<input type="number" inputmode="decimal" placeholder="kg" value="${esc(s.kg)}" data-act="setkg" data-id="${id}" data-i="${i}">`:""}
         <button class="chk ${s.done?"on":""}" data-act="done" data-id="${id}" data-i="${i}">✓</button></div>`;
@@ -878,13 +889,26 @@ function exDetail(id){
   if(e.leichter) h+=`<div class="lbl2">Leichter</div><p>${esc(e.leichter)}</p>`;
   if(e.schwerer) h+=`<div class="lbl2">Schwerer / Progression</div><p>${esc(e.schwerer)}</p>`;
   h+=`<a class="yt" href="${yt(e.q||e.name)}" target="_blank" rel="noopener">▶ Videos auf YouTube ansehen</a>`;
-  if(S.customEx[id]) h+=`<div class="row" style="margin-top:10px"><button class="btn small" data-act="exedit" data-id="${id}">✎ Bearbeiten</button></div>`;
+  h+=`<div class="row" style="margin-top:10px"><button class="btn small" data-act="exedit" data-id="${id}">✎ ${S.customEx[id]?"Bearbeiten":"Wdh. / Sätze anpassen"}</button>${isAdjusted(id)?'<span class="pill warn">angepasst</span>':""}</div>`;
   return h+`</div>`;
 }
 
 // Formular für eigene Übungen (neu oder bearbeiten)
 function exFormHtml(){
-  const f=UI.exForm; const e=f.id?getEx(f.id):{unit:"wdh",range:[8,12],sets:3,rest:60,side:false,load:false};
+  const f=UI.exForm;
+  if(f.std){
+    const e=getEx(f.id);
+    return `<div class="card good" id="exform"><h3>${esc(e.name)}</h3><p class="small muted">Zielwerte anpassen – gilt ab der nächsten Einheit.</p>
+    <div class="row" style="margin-top:8px">
+      <div><label class="small muted">Von</label><input id="f-r0" type="number" inputmode="numeric" value="${e.range[0]}"></div>
+      <div><label class="small muted">Bis</label><input id="f-r1" type="number" inputmode="numeric" value="${e.range[1]}"></div>
+      <div><label class="small muted">Sätze</label><input id="f-sets" type="number" inputmode="numeric" value="${e.sets}"></div>
+      <div><label class="small muted">Pause s</label><input id="f-rest" type="number" inputmode="numeric" value="${e.rest}"></div></div>
+    <p class="small muted">${e.unit==="s"?"Sekunden":"Wiederholungen"}${e.side?" pro Seite":""} · Standard: ${EX[f.id].range[0]}–${EX[f.id].range[1]}, ${EX[f.id].sets} Sätze, ${EX[f.id].rest} s Pause</p>
+    <button class="btn primary block" data-act="exsave">Speichern</button>
+    ${isAdjusted(f.id)?`<button class="btn block" data-act="exstd" data-id="${f.id}">Standardwerte wiederherstellen</button>`:""}
+    <button class="btn block" data-act="excancel">Abbrechen</button></div>`;
+  } const e=f.id?getEx(f.id):{unit:"wdh",range:[8,12],sets:3,rest:60,side:false,load:false};
   const v=(k,d="")=>esc(e[k]??d);
   return `<div class="card good" id="exform"><h3>${f.id?"Übung bearbeiten":"Neue Übung"}</h3>
     <label class="small muted">Name *</label><input id="f-name" value="${v("name")}" placeholder="z. B. Bulgarian Split Squat">
@@ -925,6 +949,7 @@ function vUebungen(){
           <div class="small muted">${setsFor(id)} × ${esc(rangeTxt(getEx(id)))}</div></div>
           <div class="row" style="gap:5px"><button class="btn small" data-act="mv" data-t="${t}" data-i="${k}" data-d="-1" ${k===0?"disabled style='opacity:.35'":""}>↑</button>
           <button class="btn small" data-act="mv" data-t="${t}" data-i="${k}" data-d="1" ${k===list.length-1?"disabled style='opacity:.35'":""}>↓</button>
+          <button class="btn small" data-act="exedit" data-id="${id}">✎</button>
           <button class="btn small danger" data-act="rm" data-t="${t}" data-i="${k}">✕</button></div></div></div>`;
       });
       if(UI.addTo===t){
@@ -1013,7 +1038,7 @@ function vVerlauf(){
     <button class="btn block" data-act="export">⬇ Daten exportieren (JSON)</button>
     <label class="btn block" style="text-align:center">⬆ Daten importieren<input type="file" accept=".json,application/json" data-act="import" style="display:none"></label>
     <button class="btn danger block" data-act="reset">Alle Daten löschen</button></div>
-  <p class="small muted" style="text-align:center">Trainings-App v1.6</p>
+  <p class="small muted" style="text-align:center">Trainings-App v1.7</p>
   <p class="small muted" style="text-align:center;font-size:11px">Anzeige: ${window.innerHeight}/${screen.height}/${document.body.offsetHeight} px · ${(window.navigator.standalone||matchMedia("(display-mode: standalone)").matches)?"App-Modus":"Browser"}</p>`;
   return h;
 }
@@ -1036,13 +1061,13 @@ document.addEventListener("click", e=>{
       S.draft={type:t, date:today(), order:planOf(t).slice(), entries, notes:"", warm:{}}; save(); render(); toTop(); break; }
     case "done": {
       const s=S.draft.entries[id][i]; s.done=!s.done;
-      if(s.done && !s.v){ s.v = String(getEx(id).unit==="s" ? getEx(id).range[0] : getEx(id).range[0]); }
+      if(s.done && !s.v){ s.v = lastVal(id,i) || String(getEx(id).range[0]); }   // leer -> Wert vom letzten Mal, sonst Untergrenze
       save(); render();
       if(s.done) startTimer(getEx(id).rest, "Pause · "+getEx(id).name);
       break; }
     case "hold": {
       const inp=document.querySelector(`[data-act="setv"][data-id="${id}"][data-i="${i}"]`);
-      const sec=Number(inp.value)||getEx(id).range[0]; S.draft.entries[id][i].v=String(sec); save();
+      const sec=Number(inp.value)||Number(lastVal(id,i))||getEx(id).range[0]; S.draft.entries[id][i].v=String(sec); save();
       startTimer(sec, "Halten · "+getEx(id).name+(getEx(id).side?" (pro Seite)":""), "hold", ()=>{
         if(S.draft&&S.draft.entries[id]){ S.draft.entries[id][i].done=true; save(); render(); startTimer(getEx(id).rest,"Pause · "+getEx(id).name); } });
       break; }
@@ -1087,9 +1112,14 @@ document.addEventListener("click", e=>{
     case "addcancel": UI.addTo=null; render(); break;
     case "addex": { ensurePlan(); const v=$("#addsel").value; if(v){ S.plan[el.dataset.t].push(v); save(); } UI.addTo=null; render(); break; }
     case "newex": UI.exForm={id:null, to:el.dataset.t}; UI.addTo=null; render(); toTop(); break;
-    case "exedit": UI.exForm={id:id}; render(); toTop(); break;
+    case "exedit": UI.exForm={id:id, std:!S.customEx[id]}; render(); toTop(); break;
+    case "exstd": delete S.exOverride[id]; UI.exForm=null; save(); render(); break;
     case "excancel": UI.exForm=null; render(); break;
     case "exsave": {
+      if(UI.exForm.std){
+        const n=x=>Number($(x).value); const r0=Math.max(1,n("#f-r0")||1), r1=Math.max(r0,n("#f-r1")||r0);
+        S.exOverride=S.exOverride||{}; S.exOverride[UI.exForm.id]={range:[r0,r1], sets:Math.min(10,Math.max(1,n("#f-sets")||1)), rest:Math.max(0,n("#f-rest")||0)};
+        UI.exForm=null; save(); render(); break; }
       const g=x=>$(x).value.trim(); const name=g("#f-name"); if(!name){ alert("Bitte einen Namen eingeben."); break; }
       let r0=Math.max(1,Number(g("#f-r0"))||1), r1=Math.max(r0,Number(g("#f-r1"))||r0);
       const lines=x=>g(x).split("\n").map(z=>z.trim()).filter(Boolean);
