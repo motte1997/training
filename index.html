@@ -223,7 +223,7 @@ const EX = {
     q:"Step Up Übung richtig Knie stabil"
   },
   copen: {
-    name:"Copenhagen Plank (kurzer Hebel)", unit:"s", range:[15,20], sets:3, rest:45, side:true, load:false,
+    name:"Copenhagen Plank (kurzer Hebel)", unit:"s", range:[20,30], sets:3, rest:45, side:true, load:false,
     ziel:"Kräftigt die Adduktoren (Innenseite Oberschenkel) – nachweislich wirksam gegen Leistenprobleme im Fußball. Vom Physio empfohlen.",
     steps:["Seitlich liegen, auf den Unterarm stützen (Ellbogen unter der Schulter).","Das OBERE Bein mit dem Knie auf eine Bank/Stuhl/Sofakante legen (kurzer Hebel).","Hüfte anheben, bis der Körper eine gerade Linie bildet – das untere Bein hängt frei oder wird zum oberen geführt.","Halten, dann Seite wechseln."],
     tipps:["Auflage am KNIE schont die Knie-Innenseite.","Hüfte nicht absacken lassen."],
@@ -302,8 +302,16 @@ const EX = {
     leichter:"Leichteres Band.", schwerer:"Stärkeres Band / Kettlebell, 2 s Halt am Ende.",
     q:"One Arm Kettlebell Row Anleitung"
   },
+  plank: {
+    name:"Unterarmstütz", unit:"s", range:[30,45], sets:3, rest:30, side:false, load:false,
+    ziel:"Rumpfstabilität von vorne – Grundlage für Zweikämpfe, Sprints und Schüsse. Fester Bestandteil jeder Einheit.",
+    steps:["Unterarme schulterbreit auf die Matte, Ellbogen unter den Schultern.","Füße hüftbreit, Körper von Kopf bis Ferse eine gerade Linie.","Bauch und Gesäß anspannen, Becken leicht nach hinten kippen (kein Hohlkreuz).","Halten und ruhig weiteratmen."],
+    tipps:["Po nicht nach oben schieben und nicht durchhängen lassen.","Blick zum Boden, Nacken lang."],
+    leichter:"Kürzer halten oder Knie am Boden.", schwerer:"Länger halten (60 s) → abwechselnd ein Bein anheben → Schulter-Taps.",
+    q:"Unterarmstütz Plank richtig ausführen"
+  },
   seitstuetz: {
-    name:"Seitstütz", unit:"s", range:[20,30], sets:3, rest:30, side:true, load:false,
+    name:"Seitstütz", unit:"s", range:[30,45], sets:3, rest:30, side:true, load:false,
     ziel:"Seitliche Rumpf- und Hüftstabilität – schützt Leiste und Becken.",
     steps:["Seitlich auf den Unterarm stützen, Ellbogen unter der Schulter.","Füße übereinander oder versetzt.","Hüfte anheben, bis der Körper eine gerade Linie bildet.","Halten und ruhig atmen."],
     tipps:["Hüfte nicht nach hinten schieben."],
@@ -313,11 +321,11 @@ const EX = {
 };
 
 const PLAN = {
-  A: { title:"Einheit A – Kniestabilität, Adduktoren, Waden", ex:["wandsitz","goblet","stepup","copen","schuss","wade_g","deadbug"] },
-  B: { title:"Einheit B – Hintere Kette, Oberkörper, Rumpf",  ex:["nordic","rdl1","bridge1","wade_s","pushup","row","seitstuetz"] }
+  A: { title:"Einheit A – Kniestabilität, Adduktoren, Waden", ex:["wandsitz","goblet","stepup","copen","schuss","wade_g","deadbug","plank"] },
+  B: { title:"Einheit B – Hintere Kette, Oberkörper, Rumpf",  ex:["nordic","rdl1","bridge1","wade_s","pushup","row","seitstuetz","plank"] }
 };
 
-const WARMUP = ["1 Min. auf der Stelle gehen / Knie leicht hoch","10 Hüftkreise pro Seite","10 Glute Bridges","10 Seitschritte mit Mini-Band pro Richtung","10 leichte Kniebeugen (schmerzfreie Tiefe)"];
+const WARMUP = ["1 Min. auf der Stelle gehen / Knie leicht hoch","10 Hüftkreise pro Seite","10 Glute Bridges","10 Seitschritte mit Mini-Band pro Richtung","10 leichte Kniebeugen (schmerzfreie Tiefe)","Einbeinstand 30 s pro Seite (rechts 2×)"];
 
 // Laufstufen; "iv" = Intervalle für den Timer [Joggen-Min, Gehen-Min, Anzahl]
 const STAGES = [
@@ -358,6 +366,8 @@ const DEFAULT = {
   runCrit:[false,false,false] // Startkriterien Laufen
 };
 let S = load();
+// Migration v1.6: Unterarmstütz in jede Einheit (auch bei angepasstem Plan)
+if(!S.migr16){ if(S.plan){ ["A","B"].forEach(t=>{ if(!S.plan[t].includes("plank")) S.plan[t].push("plank"); }); } S.migr16=true; try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){} }
 
 function load(){
   try{
@@ -414,6 +424,14 @@ function nextType(){
 }
 function lastSessionWith(id){
   return [...S.sessions].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)).find(s=>s.entries[id] && s.entries[id].some(x=>x.done));
+}
+// Seitenunterschied > 15 % im letzten Test -> schwächere Seite bekommt 1 Extrasatz
+const TEST_MAP = {bridge1:"bridge", wade_g:"wade", copen:"copen", seitstuetz:"seit"};
+function sideHint(id){
+  const tid=TEST_MAP[id]; if(!tid || !S.tests.length) return "";
+  const t=[...S.tests].sort((a,b)=>a.date.localeCompare(b.date)).pop(); const v=t.values[tid]; if(!v||!v.l||!v.r) return "";
+  const p=Math.abs(v.l-v.r)/Math.max(v.l,v.r)*100; if(p<=15) return "";
+  return `${v.l<v.r?"Links":"Rechts"} +1 Satz (Test: ${Math.round(p)} % schwächer)`;
 }
 // Bereit zum Steigern? Alle Sätze erledigt und Obergrenze erreicht
 function readyToProgress(id){
@@ -706,7 +724,7 @@ function calendar(sch){
 function vHeute(){
   const ph = S.settings.phase==="winter" ? "Phase 1 · Winterpause" : "Phase 2 · Saison";
   const wk = weekNo();
-  let h = `<h1>Hallo Marcel 👋</h1><div class="muted small">${wd(today())}, ${fmtDate(today())} · ${ph} · Woche ${wk} · v1.5</div>`;
+  let h = `<h1>Hallo Marcel 👋</h1><div class="muted small">${wd(today())}, ${fmtDate(today())} · ${ph} · Woche ${wk} · v1.6</div>`;
 
   if(!S.sessions.length && !S.tests.length){
     h += `<div class="card good"><h3>Start-Checkliste</h3>
@@ -746,6 +764,7 @@ function vHeute(){
       <div class="small muted">${sets.length} × ${rangeTxt(ex)} · Pause ${ex.rest} s</div></div>
       <button class="btn small" data-act="info" data-id="${id}">ℹ︎</button></div><div class="ex-body">`;
     if(up) h += `<div class="pill up" style="margin-bottom:6px">⬆ Steigern: ${esc(ex.schwerer.split("→")[0])}</div>`;
+    const sh = sideHint(id); if(sh) h += `<div class="pill warn" style="margin:0 4px 6px 0">⚖ ${sh}</div>`;
     const last = lastSessionWith(id);
     if(last) h += `<div class="hint">Letztes Mal (${fmtDate(last.date)}): ${last.entries[id].map(x=>(x.v||"–")+(ex.load&&x.kg?"×"+x.kg+"kg":"")).join(" · ")}</div>`;
     sets.forEach((s,i)=>{
@@ -994,7 +1013,7 @@ function vVerlauf(){
     <button class="btn block" data-act="export">⬇ Daten exportieren (JSON)</button>
     <label class="btn block" style="text-align:center">⬆ Daten importieren<input type="file" accept=".json,application/json" data-act="import" style="display:none"></label>
     <button class="btn danger block" data-act="reset">Alle Daten löschen</button></div>
-  <p class="small muted" style="text-align:center">Trainings-App v1.5</p>
+  <p class="small muted" style="text-align:center">Trainings-App v1.6</p>
   <p class="small muted" style="text-align:center;font-size:11px">Anzeige: ${window.innerHeight}/${screen.height}/${document.body.offsetHeight} px · ${(window.navigator.standalone||matchMedia("(display-mode: standalone)").matches)?"App-Modus":"Browser"}</p>`;
   return h;
 }
